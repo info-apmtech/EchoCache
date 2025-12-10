@@ -24,5 +24,40 @@ namespace EchoCacheAPIs.Controllers
             return Ok(result);
         }
 
+        [HttpPost("generateToken")]
+        //[ProducesResponseType(typeof(TataLoginResponse), StatusCodes.Status200OK)]
+        public async Task<IActionResult> TokenGeneration()
+        {
+            var result = await _tataAuthService.GenerateTokenAsync();
+            return Ok(result);
+        }
+        // Get single user by ID
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetUserById(string id)
+        {
+            try
+            {
+                var user = await _tataAuthService.GetUserByIdAsync(id);
+                return Ok(user);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+        // Get all users
+        [HttpGet("GetAllUsers")]
+        public async Task<IActionResult> GetUsers()
+        {
+            try
+            {
+                var users = await _tataAuthService.GetUsersAsync();
+                return Ok(users);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
     }
 }

@@ -11,6 +11,7 @@ builder.Services.AddControllers();
 // Swagger (Swashbuckle)
 builder.Services.AddEndpointsApiExplorer();
 //builder.Services.AddScoped<ITataAuthService, TataAuthService>();
+builder.Services.AddSingleton<IConfiguration>(builder.Configuration);
 builder.Services.AddHttpClient<ITataAuthService, TataAuthService>();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -41,3 +42,4 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+builder.Services.AddSingleton<IConfiguration>(builder.Configuration);
