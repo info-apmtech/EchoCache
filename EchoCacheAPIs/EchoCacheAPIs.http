@@ -1,0 +1,6 @@
+@EchoCacheAPIs_HostAddress = http://localhost:5087
+
+GET {{EchoCacheAPIs_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
