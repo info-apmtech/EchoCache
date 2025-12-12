@@ -105,6 +105,104 @@ namespace Domain.Implementation
             var responseJson = await response.Content.ReadAsStringAsync();
             return JsonSerializer.Deserialize<UserResponse>(responseJson, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
         }
+        // Get Auto Attendant List - IVR
+        public async Task<List<AutoAttendantResponse>> GetAutoAttendantsAsync()
+        {
+            await EnsureTokenAsync();
+
+            _httpClient.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", _bearerToken);
+
+            var response = await _httpClient.GetAsync("/v1/auto_attendants");
+            response.EnsureSuccessStatusCode();
+
+            var responseJson = await response.Content.ReadAsStringAsync();
+
+            return JsonSerializer.Deserialize<List<AutoAttendantResponse>>(responseJson,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        }
+        //Get Auto Attendant By Id -IVR
+        public async Task<AutoAttendantResponse> GetAutoAttendantByIdAsync(string id)
+        {
+            await EnsureTokenAsync();
+
+            _httpClient.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", _bearerToken);
+
+            var response = await _httpClient.GetAsync($"/v1/auto_attendant/{id}");
+            response.EnsureSuccessStatusCode();
+
+            var responseJson = await response.Content.ReadAsStringAsync();
+
+            return JsonSerializer.Deserialize<AutoAttendantResponse>(responseJson,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        }
+        //Get Call Records
+        public async Task<CallRecordsResponse> GetCallRecordsAsync()
+        {
+            await EnsureTokenAsync();
+
+            _httpClient.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", _bearerToken);
+
+            var response = await _httpClient.GetAsync("/v1/call/records");
+            response.EnsureSuccessStatusCode();
+
+            var responseJson = await response.Content.ReadAsStringAsync();
+
+            return JsonSerializer.Deserialize<CallRecordsResponse>(responseJson,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        }
+        // Get System Recordings
+        public async Task<List<SystemRecordingResponse>> GetSystemRecordingsAsync()
+        {
+            await EnsureTokenAsync();
+
+            _httpClient.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", _bearerToken);
+
+            var response = await _httpClient.GetAsync("/v1/recordings");
+            response.EnsureSuccessStatusCode();
+
+            var json = await response.Content.ReadAsStringAsync();
+
+            return JsonSerializer.Deserialize<List<SystemRecordingResponse>>(json,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        }
+
+        // Get Live Call
+        public async Task<List<LiveCall>> GetLiveCallsAsync()
+        {
+            await EnsureTokenAsync();
+
+            _httpClient.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", _bearerToken);
+
+            var response = await _httpClient.GetAsync("/v1/live_calls");
+            response.EnsureSuccessStatusCode();
+
+            var json = await response.Content.ReadAsStringAsync();
+
+            return JsonSerializer.Deserialize<List<LiveCall>>(json,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        }
+        //Get Call Notes
+        public async Task<CallNotesResponse> GetCallNotesAsync(string clientNumber)
+        {
+            await EnsureTokenAsync();
+
+            _httpClient.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", _bearerToken);
+
+            var response = await _httpClient.GetAsync($"/v1/call/notes/{clientNumber}");
+            response.EnsureSuccessStatusCode();
+
+            var json = await response.Content.ReadAsStringAsync();
+
+            return JsonSerializer.Deserialize<CallNotesResponse>(json,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        }
+
 
     }
 
