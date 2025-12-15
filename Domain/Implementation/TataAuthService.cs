@@ -1,5 +1,7 @@
-﻿using Domain.Entities;
+﻿using Domain.Data;
+using Domain.Entities;
 using Domain.Interface;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
@@ -17,12 +19,14 @@ namespace Domain.Implementation
         private string _bearerToken;
         private DateTime _tokenExpiryTime;
         private readonly IConfiguration _configuration;
+        private readonly EchoCacheDbContext _context;
         // Constructor with HttpClient injected and base address set
-        public TataAuthService(HttpClient httpClient, IConfiguration configuration)
+        public TataAuthService(HttpClient httpClient, IConfiguration configuration,EchoCacheDbContext context)
         {
             // Set the BaseAddress for the HTTP Client
             _httpClient = httpClient;
             _configuration = configuration;
+            _context = context;
             _httpClient.BaseAddress = new Uri(_configuration["TataSmartFlo:BaseUrl"]);
             //_httpClient.BaseAddress = new Uri("https://api-smartflo.tatateleservices.com");
         }
@@ -150,9 +154,80 @@ namespace Domain.Implementation
 
             var responseJson = await response.Content.ReadAsStringAsync();
 
-            return JsonSerializer.Deserialize<CallRecordsResponse>(responseJson,
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            var data = JsonSerializer.Deserialize<CallRecordsResponse>(responseJson,new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+            if (data?.Results != null)
+                await SaveCallRecordsAsync(data.Results);
+
+            return data;
         }
+        //Save Call Record to DB
+        public async Task SaveCallRecordsAsync(List<CallRecord> records)
+        {
+            if (records == null || !records.Any())
+                return;
+
+            // 1. Collect all IDs from API response
+            var incomingIds = records.Select(r => r.Id).ToList();
+
+            // 2. Fetch existing IDs in one DB call
+            var existingIds = await _context.CallRecordInfo
+                .Where(x => incomingIds.Contains(x.Id))
+                .Select(x => x.Id)
+                .ToListAsync();
+
+            // 3. Filter only NEW records (not in DB yet)
+            var newRecords = records
+                .Where(r => !existingIds.Contains(r.Id))
+                .ToList();
+
+            if (!newRecords.Any())
+                return; // nothing to insert
+
+            // 4. Convert DTO → DB Entity
+            var entities = newRecords.Select(r => new CallRecordsInformation
+            {
+                Id = r.Id,
+                CallId = r.Call_Id,
+                Uuid = r.Uuid,
+                Direction = r.Direction,
+                Description = r.Description,
+                DetailedDescription = r.Detailed_Description,
+                Status = r.Status,
+                RecordingUrl = r.Recording_Url,
+                Service = r.Service,
+                Date = r.Date,
+                Time = r.Time,
+                EndStamp = r.End_Stamp,
+                CallDuration = r.Call_Duration,
+                AnsweredSeconds = r.Answered_Seconds,
+                AgentNumber = r.Agent_Number,
+                AgentName = r.Agent_Name,
+                ClientNumber = r.Client_Number,
+                DidNumber = r.Did_Number,
+                Reason = r.Reason,
+                HangupCause = r.Hangup_Cause,
+                ContactId = r.Contact_Details?.Id,
+                ContactField0 = r.Contact_Details?.Field_0,
+                ContactField1 = r.Contact_Details?.Field_1
+            })
+            .ToList();
+
+            // 5. Add new records in bulk
+            _context.CallRecordInfo.AddRange(entities);
+
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex)
+            {
+                var inner = ex.InnerException?.Message;
+                throw new Exception(inner, ex);
+            }
+
+        }
+
         // Get System Recordings
         public async Task<List<SystemRecordingResponse>> GetSystemRecordingsAsync()
         {

@@ -58,6 +58,26 @@ namespace Domain.Entities
         public string Value { get; set; }
         public JsonElement Time { get; set; }
         public string ReadableTime { get; set; }
+        public DateTime? ParsedTime
+        {
+            get
+            {
+                try
+                {
+                    if (Time.ValueKind == JsonValueKind.String)
+                        return DateTime.Parse(Time.GetString());
+
+                    if (Time.ValueKind == JsonValueKind.Object &&
+                        Time.TryGetProperty("$numberLong", out var longNode))
+                    {
+                        var ms = long.Parse(longNode.GetString());
+                        return DateTimeOffset.FromUnixTimeMilliseconds(ms).DateTime;
+                    }
+                }
+                catch { }
+                return null;
+            }
+        }
     }
     public class LiveCall
     {

@@ -1,5 +1,7 @@
+using Domain.Data;
 using Domain.Implementation;
 using Domain.Interface;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using Microsoft.OpenApi.Models;
 using System.Runtime;
@@ -7,6 +9,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container
 builder.Services.AddControllers();
+builder.Services.AddDbContext<EchoCacheDbContext>(options =>
+{
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
+});
 
 // Swagger (Swashbuckle)
 builder.Services.AddEndpointsApiExplorer();
@@ -42,4 +48,3 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
-builder.Services.AddSingleton<IConfiguration>(builder.Configuration);
