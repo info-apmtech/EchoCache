@@ -15,7 +15,8 @@ namespace Domain.Interface
         Task<UserResponse> GetUserByIdAsync(string userId);
         Task<List<AutoAttendantResponse>> GetAutoAttendantsAsync();
         Task<AutoAttendantResponse> GetAutoAttendantByIdAsync(string id);
-        Task<CallRecordsResponse> GetCallRecordsAsync();
+        //Task<CallRecordsResponse> GetCallRecordsAsync();
+        Task<List<CallRecord>> GetCallRecordsAsync();
         Task<List<SystemRecordingResponse>> GetSystemRecordingsAsync();
         Task<List<LiveCall>> GetLiveCallsAsync();
         Task<CallNotesResponse> GetCallNotesAsync(string clientNumber);

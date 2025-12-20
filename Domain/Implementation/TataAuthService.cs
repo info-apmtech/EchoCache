@@ -142,25 +142,67 @@ namespace Domain.Implementation
                 new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
         }
         //Get Call Records
-        public async Task<CallRecordsResponse> GetCallRecordsAsync()
+        public async Task<List<CallRecord>> GetCallRecordsAsync()
         {
             await EnsureTokenAsync();
 
             _httpClient.DefaultRequestHeaders.Authorization =
                 new AuthenticationHeaderValue("Bearer", _bearerToken);
 
-            var response = await _httpClient.GetAsync("/v1/call/records");
-            response.EnsureSuccessStatusCode();
+            var allRecords = new List<CallRecord>();
 
-            var responseJson = await response.Content.ReadAsStringAsync();
+            int currentPage = 1;
+            int totalPages = 1; // will be recalculated after first call
 
-            var data = JsonSerializer.Deserialize<CallRecordsResponse>(responseJson,new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            do
+            {
+                var response = await _httpClient.GetAsync($"/v1/call/records?page={currentPage}");
+                response.EnsureSuccessStatusCode();
 
-            if (data?.Results != null)
-                await SaveCallRecordsAsync(data.Results);
+                var responseJson = await response.Content.ReadAsStringAsync();
 
-            return data;
+                var data = JsonSerializer.Deserialize<CallRecordsResponse>(
+                    responseJson,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                );
+
+                if (data?.Results != null && data.Results.Any())
+                {
+                    // Save page-wise records
+                    await SaveCallRecordsAsync(data.Results);
+
+                    allRecords.AddRange(data.Results);
+                }
+
+                // Calculate total pages only once (safe)
+                totalPages = (int)Math.Ceiling((double)data.Count / data.Size);
+
+                currentPage++;
+
+            } while (currentPage <= totalPages);
+
+            return allRecords;
         }
+
+        //public async Task<CallRecordsResponse> GetCallRecordsAsync()
+        //{
+        //    await EnsureTokenAsync();
+
+        //    _httpClient.DefaultRequestHeaders.Authorization =
+        //        new AuthenticationHeaderValue("Bearer", _bearerToken);
+
+        //    var response = await _httpClient.GetAsync("/v1/call/records");
+        //    response.EnsureSuccessStatusCode();
+
+        //    var responseJson = await response.Content.ReadAsStringAsync();
+
+        //    var data = JsonSerializer.Deserialize<CallRecordsResponse>(responseJson,new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+        //    if (data?.Results != null)
+        //        await SaveCallRecordsAsync(data.Results);
+
+        //    return data;
+        //}
         //Save Call Record to DB
         public async Task SaveCallRecordsAsync(List<CallRecord> records)
         {
@@ -212,7 +254,8 @@ namespace Domain.Implementation
                 ContactField1 = r.Contact_Details?.Field_1
             })
             .ToList();
-
+            var findEmptyURL = entities.Where(n => n.RecordingUrl == null).ToList();
+            entities = entities.Where(e => e.RecordingUrl != null).ToList();
             // 5. Add new records in bulk
             _context.CallRecordInfo.AddRange(entities);
 
